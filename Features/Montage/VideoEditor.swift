@@ -57,6 +57,9 @@ final class VideoEditor: @unchecked Sendable {
             cursor = cursor + range.duration
         }
         guard cursor > .zero else { throw DianaError.noVideoTrack }
+        // Une piste vide fait échouer l'export (AVFoundation -11838) : on retire la piste audio si aucun clip n'a de son.
+        let hasOriginalAudio = !aTrack.segments.isEmpty
+        if !hasOriginalAudio { comp.removeTrack(aTrack) }
 
         let instruction = AVMutableVideoCompositionInstruction()
         instruction.timeRange = CMTimeRange(start: .zero, duration: cursor)
@@ -74,9 +77,13 @@ final class VideoEditor: @unchecked Sendable {
                 let voiceDuration = try await voiceAsset.load(.duration)
                 let d = min(voiceDuration, cursor)
                 try voTrack.insertTimeRange(CMTimeRange(start: .zero, duration: d), of: src, at: .zero)
-                let p1 = AVMutableAudioMixInputParameters(track: aTrack); p1.setVolume(originalVolume, at: .zero)
                 let p2 = AVMutableAudioMixInputParameters(track: voTrack); p2.setVolume(voiceVolume, at: .zero)
-                let m = AVMutableAudioMix(); m.inputParameters = [p1, p2]; mix = m
+                var params = [p2]
+                if hasOriginalAudio {
+                    let p1 = AVMutableAudioMixInputParameters(track: aTrack); p1.setVolume(originalVolume, at: .zero)
+                    params.append(p1)
+                }
+                let m = AVMutableAudioMix(); m.inputParameters = params; mix = m
             }
         }
         return Composition(composition: comp, videoComposition: vc, audioMix: mix)
@@ -89,14 +96,8 @@ final class VideoEditor: @unchecked Sendable {
         if watermark {
             videoComposition.animationTool = Provenance.animationTool(renderSize: videoComposition.renderSize)
         }
-        guard let session = AVAssetExportSession(asset: c.composition, presetName: AVAssetExportPresetHighestQuality)
-        else { throw DianaError.writerFailed("export") }
-        session.videoComposition = videoComposition
-        session.audioMix = c.audioMix
-        session.metadata = Provenance.metadata(kind: kind, model: model)
-        session.shouldOptimizeForNetworkUse = true
-        try? FileManager.default.removeItem(at: output)
-        try await session.export(to: output, as: .mp4)
+        try await Self.runExport(asset: c.composition, to: output, videoComposition: videoComposition,
+                                 audioMix: c.audioMix, metadata: Provenance.metadata(kind: kind, model: model))
         await AuditLog.shared.record("export", ["file": output.lastPathComponent, "kind": kind, "watermark": "\(watermark)"])
         return output
     }
@@ -122,12 +123,31 @@ final class VideoEditor: @unchecked Sendable {
             let ad = min(audioDuration, vd)
             try ta.insertTimeRange(CMTimeRange(start: .zero, duration: ad), of: srcA, at: .zero)
         }
-        guard let s = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality)
-        else { throw DianaError.writerFailed("export") }
         let out = WorkDir.newFile("mp4", prefix: "voix")
-        s.metadata = Provenance.metadata(kind: "voix transformée", model: "TTS")
-        try await s.export(to: out, as: .mp4)
+        try await Self.runExport(asset: comp, to: out, videoComposition: nil, audioMix: nil,
+                                 metadata: Provenance.metadata(kind: "voix transformée", model: "TTS"))
         return out
+    }
+
+    /// Export MP4. Si l'export échoue avec toutes les métadonnées, on réessaie avec les seules clés
+    /// standard (« common ») : certaines clés QuickTime peuvent être refusées dans un conteneur MP4.
+    private static func runExport(asset: AVAsset, to output: URL, videoComposition: AVVideoComposition?,
+                                  audioMix: AVAudioMix?, metadata: [AVMetadataItem]) async throws {
+        func attempt(_ items: [AVMetadataItem]) async throws {
+            guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)
+            else { throw DianaError.writerFailed("export") }
+            session.videoComposition = videoComposition
+            session.audioMix = audioMix
+            session.metadata = items
+            session.shouldOptimizeForNetworkUse = true
+            try? FileManager.default.removeItem(at: output)
+            try await session.export(to: output, as: .mp4)
+        }
+        do {
+            try await attempt(metadata)
+        } catch {
+            try await attempt(metadata.filter { $0.keySpace == .common })
+        }
     }
 
     /// Extrait l'audio en M4A (pour Whisper).
