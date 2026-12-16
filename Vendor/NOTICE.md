@@ -14,3 +14,7 @@ Conséquence pour « IA by Diana » : l'app peut être utilisée à titre person
 commerciale (App Store payant, publicité, abonnement) exigerait de remplacer ce moteur d'image.
 
 Poids des modèles : téléchargés au premier lancement depuis Hugging Face (`Amshaker/Mobile-O-0.5B-iOS`).
+
+## WhisperKit / TTSKit (LocalPackages/ArgmaxOSS)
+Copie des sources de https://github.com/argmaxinc/WhisperKit (tag v1.1.1), licence MIT (fichier LICENSE du dossier).
+Sources non modifiées ; seul le manifeste Package.swift est simplifié (sans l'outil en ligne de commande).

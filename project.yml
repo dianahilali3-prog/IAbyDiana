@@ -23,10 +23,10 @@ packages:
   swift-transformers:
     url: https://github.com/huggingface/swift-transformers
     exactVersion: 0.1.24
-  # WhisperKit + TTSKit (Argmax, MIT). La 1.1.1 ne dépend plus de swift-transformers : pas de conflit.
-  WhisperKit:
-    url: https://github.com/argmaxinc/WhisperKit
-    exactVersion: 1.1.1
+  # WhisperKit + TTSKit (Argmax, MIT, v1.1.1) en copie locale : voir LocalPackages/ArgmaxOSS/Package.swift
+  # (le manifeste d'origine entre en conflit avec swift-transformers 0.1.24 sur swift-argument-parser).
+  ArgmaxOSS:
+    path: LocalPackages/ArgmaxOSS
 targets:
   IAbyDiana:
     type: application
@@ -58,9 +58,9 @@ targets:
         product: MLXLLM
       - package: swift-transformers
         product: Transformers
-      - package: WhisperKit
+      - package: ArgmaxOSS
         product: WhisperKit
-      - package: WhisperKit
+      - package: ArgmaxOSS
         product: TTSKit
     entitlements:
       path: App/IAbyDiana.entitlements
