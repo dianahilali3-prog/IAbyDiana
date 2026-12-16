@@ -1,0 +1,34 @@
+name: Modèle face swap (CoreML)
+
+# Lancement manuel : onglet Actions › « Modèle face swap (CoreML) » › Run workflow.
+# Résultat : un artefact « faceswap » (~400 Mo). Sur l'iPhone, le décompresser dans Fichiers donne un dossier
+# « faceswap » contenant config.json : c'est ce dossier qu'on importe dans l'app.
+on:
+  workflow_dispatch:
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Outils de conversion
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.0
+          pip install coremltools==8.3 onnx onnx2torch onnxruntime "numpy<2.1"
+
+      - name: Télécharger, vérifier et convertir
+        run: |
+          mkdir -p build && cd build
+          python ../tools/convert_faceswap.py --download --out faceswap
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faceswap
+          path: build/faceswap/
+          retention-days: 30

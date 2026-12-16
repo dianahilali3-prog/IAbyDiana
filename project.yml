@@ -1,0 +1,106 @@
+# Projet XcodeGen. Sur un Mac : `brew install xcodegen && xcodegen generate && open IAbyDiana.xcodeproj`
+name: IAbyDiana
+options:
+  bundleIdPrefix: com.iabydiana
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"            # même mode que l'app Mobile-O d'origine (code vendorisé)
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: ""            # ← votre Team ID (Xcode › Signing & Capabilities)
+    MTL_FAST_MATH: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  # Versions EXACTES de l'app Mobile-O officielle (Package.resolved) : c'est avec elles que son code compile.
+  mlx-swift:
+    url: https://github.com/ml-explore/mlx-swift
+    exactVersion: 0.25.6
+  mlx-swift-examples:
+    url: https://github.com/ml-explore/mlx-swift-examples
+    exactVersion: 2.25.7
+  swift-transformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 0.1.24
+  # WhisperKit + TTSKit (Argmax, MIT). La 1.1.1 ne dépend plus de swift-transformers : pas de conflit.
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit
+    exactVersion: 1.1.1
+targets:
+  IAbyDiana:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Core
+      - Compliance
+      - Engines
+      - Features
+      - path: Vendor
+        excludes:
+          - "**/*.md"
+          - "**/LICENSE.txt"
+    dependencies:
+      - package: mlx-swift
+        product: MLX
+      - package: mlx-swift
+        product: MLXNN
+      - package: mlx-swift
+        product: MLXFast
+      - package: mlx-swift
+        product: MLXRandom
+      - package: mlx-swift-examples
+        product: MLXLMCommon
+      - package: mlx-swift-examples
+        product: MLXVLM
+      - package: mlx-swift-examples
+        product: MLXLLM
+      - package: swift-transformers
+        product: Transformers
+      - package: WhisperKit
+        product: WhisperKit
+      - package: WhisperKit
+        product: TTSKit
+    entitlements:
+      path: App/IAbyDiana.entitlements
+      properties:
+        com.apple.developer.kernel.increased-memory-limit: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: "IA by Diana"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSPhotoLibraryUsageDescription: "Importer des vidéos et des images à transformer."
+        NSPhotoLibraryAddUsageDescription: "Enregistrer vos créations dans Photos."
+        NSLocalNetworkUsageDescription: "Se connecter à votre serveur IA local (ordinateur) sur le Wi-Fi."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  IAbyDianaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/IAbyDianaTests
+    dependencies:
+      - target: IAbyDiana
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  IAbyDiana:
+    build:
+      targets:
+        IAbyDiana: all
+        IAbyDianaTests: [test]
+    test:
+      targets:
+        - IAbyDianaTests
+      gatherCoverageData: false

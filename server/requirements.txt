@@ -1,0 +1,12 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+torch>=2.4
+torchaudio>=2.4
+diffusers>=0.36
+transformers>=4.51
+accelerate>=1.0
+ftfy
+imageio
+imageio-ffmpeg
+chatterbox-tts>=0.1.4

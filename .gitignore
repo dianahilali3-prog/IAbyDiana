@@ -1,0 +1,18 @@
+# Généré par XcodeGen
+*.xcodeproj/
+DerivedData/
+build/
+.build/
+xcuserdata/
+.DS_Store
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Modèles (jamais dans le dépôt)
+faceswap/
+faceswap.zip
+onnx/
+*.onnx
+*.mlpackage/
+*.safetensors
