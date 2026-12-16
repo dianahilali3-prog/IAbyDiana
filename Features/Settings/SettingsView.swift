@@ -92,7 +92,7 @@ struct ModelsView: View {
                 }
                 if let importError { Text(importError).foregroundStyle(.red).font(.caption) }
             } header: { Text("Face swap") } footer: {
-                Text("Télécharge faceswap.zip (produit par GitHub Actions ou par tools/convert_faceswap.py), touche-le dans Fichiers pour le décompresser, puis importe le dossier faceswap ici.")
+                Text("Le modèle se télécharge tout seul au premier lancement. L'import manuel ne sert qu'en secours.")
             }
         }
         .navigationTitle("Modèles")

@@ -27,6 +27,11 @@ actor WhisperTranscriber {
     }
 
     func unload() { pipe = nil }
+
+    /// Télécharge le modèle (premier lancement), puis libère la mémoire.
+    func prepare() async throws {
+        if pipe == nil { _ = try await WhisperKit(WhisperKitConfig(model: nil, verbose: false)) }
+    }
 }
 
 // MARK: - Synthèse vocale
@@ -84,6 +89,11 @@ actor QwenTTS {
     }
 
     func unload() { tts = nil }
+
+    /// Télécharge le modèle (premier lancement), puis libère la mémoire.
+    func prepare() async throws {
+        if tts == nil { _ = try await TTSKit(TTSKitConfig(model: .qwen3TTS_0_6b)) }
+    }
 }
 
 /// Voix système iOS : hors ligne, immédiate, couvre l'arabe. Qualité inférieure aux voix neuronales.

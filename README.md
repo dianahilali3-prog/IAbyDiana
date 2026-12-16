@@ -32,7 +32,7 @@ Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et 
 1. **CineMobile / S2DiT : pas de poids publics.** Je n'ai trouvé aucun modèle téléchargeable. Aucune vidéo générative réellement fiable ne tourne aujourd'hui en local sur iPhone.
    → **Solution fiable :** mode « Animée » 100 % iPhone (images IA + mouvement de caméra), et mode « Générative » sur ton PC/Mac avec Wan 2.2 (open source, Apache 2.0). Les vidéos longues sont faites de segments de 5 s enchaînés par leur dernière image.
 2. **Face swap IA : inswapper_128.** La version 512 « live » n'est pas téléchargeable. La 128 l'est, et sa conversion en CoreML a été faite et vérifiée ici : mêmes sorties que l'original, à 0,00001 près.
-   Pour l'installer : onglet **Actions** de GitHub › « Modèle face swap (CoreML) » › *Run workflow*. Ensuite, télécharge l'artefact « faceswap » sur l'iPhone, décompresse-le dans Fichiers, puis importe le dossier dans **Réglages › Modèles › Face swap**. Tu peux aussi lancer `python tools/convert_faceswap.py --download` sur n'importe quel ordinateur.
+   L'app le télécharge toute seule au premier lancement (publié automatiquement par GitHub Actions dans la release `faceswap-v1`).
    Sans modèle installé, l'app utilise le moteur géométrique.
 3. **Supertonic Swift n'existe pas** (le dépôt annoncé renvoie 404).
    → **Remplacé par** TTSKit (Qwen3-TTS) d'Argmax, natif Swift.
@@ -49,6 +49,7 @@ Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et 
 2. Installe **Sideloadly** (sideloadly.io) sur ton PC, branche l'iPhone en USB, glisse `IAbyDiana.ipa` dedans, entre ton identifiant Apple, clique **Start**.
 3. Sur l'iPhone : Réglages › Général › VPN et gestion de l'appareil › fais confiance à ton identifiant ; active aussi Réglages › Confidentialité › **Mode développeur**.
 4. Avec un identifiant Apple gratuit, l'app doit être réinstallée tous les 7 jours (Sideloadly peut le faire automatiquement) ; avec un compte développeur payant, 1 an.
+5. Ouvre l'app : elle télécharge seule, une fois, tout ce qu'il lui faut (moteur d'images, face swap, voix ; ~4,5 Go). Garde-la ouverte en Wi-Fi pendant ce temps.
 
 ## 3 bis. Installation avec un Mac (Xcode)
 

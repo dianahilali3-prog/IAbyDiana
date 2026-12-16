@@ -1,10 +1,21 @@
 name: Modèle face swap (CoreML)
 
-# Lancement manuel : onglet Actions › « Modèle face swap (CoreML) » › Run workflow.
-# Résultat : un artefact « faceswap » (~400 Mo). Sur l'iPhone, le décompresser dans Fichiers donne un dossier
-# « faceswap » contenant config.json : c'est ce dossier qu'on importe dans l'app.
+# Convertit inswapper_128 + ArcFace en CoreML et publie les fichiers dans la release « faceswap-v1 ».
+# L'app les télécharge toute seule au premier lancement. Se lance automatiquement si le script change,
+# ou à la main (Actions › Run workflow). Ne refait rien si la release existe déjà.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - tools/convert_faceswap.py
+      - .github/workflows/faceswap-model.yml
+
+permissions:
+  contents: write
+
+env:
+  TAG: faceswap-v1
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
   convert:
@@ -13,22 +24,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Release déjà publiée ?
+        id: check
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"; echo "::notice::La release $TAG existe déjà : rien à faire."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.exists == 'false'
         with:
           python-version: "3.12"
 
       - name: Outils de conversion
+        if: steps.check.outputs.exists == 'false'
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.0
           pip install coremltools==8.3 onnx onnx2torch onnxruntime "numpy<2.1"
 
       - name: Télécharger, vérifier et convertir
+        if: steps.check.outputs.exists == 'false'
         run: |
           mkdir -p build && cd build
           python ../tools/convert_faceswap.py --download --out faceswap
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: faceswap
-          path: build/faceswap/
-          retention-days: 30
+      - name: Publier la release
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          # Noms à plat (une release n'a pas de dossiers) ; l'app reconstruit l'arborescence.
+          F=build/faceswap; R=build/release; C=Data/com.apple.CoreML; mkdir -p $R
+          cp $F/config.json $R/config.json
+          for m in swapper source_encoder; do
+            cp $F/$m.mlpackage/Manifest.json   $R/$m-Manifest.json
+            cp $F/$m.mlpackage/$C/model.mlmodel $R/$m-model.mlmodel
+            cp $F/$m.mlpackage/$C/weights/weight.bin $R/$m-weight.bin
+          done
+          ls -lh $R
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Modèle face swap (CoreML)" \
+            --notes "inswapper_128 + ArcFace w600k_r50 convertis par tools/convert_faceswap.py. Téléchargés automatiquement par l'app." \
+            $R/*
