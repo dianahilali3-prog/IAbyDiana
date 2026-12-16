@@ -36,3 +36,16 @@ jobs:
               print("::error::" + traceback.format_exc().replace("\n", "%0A"))
               raise
           PY
+
+      - name: Télécharger et inventorier
+        run: |
+          df -h . | tail -1
+          mkdir -p sora && cd sora
+          for id in 1aSQ_XBWR6n4YUS4fC51RFLoFppar0IQ1 1zSnkLJQ1oaqCAup_5cs-AUWLBLJWr48s 1J-w_iheElc90Ht7U8d3u55coa5elT52b; do
+            gdown -q --id $id -O part.zip || gdown -q $id -O part.zip
+            ls -lh part.zip | awk '{print "zip " $5}'
+            unzip -q part.zip && rm part.zip
+          done
+          du -sh . ; df -h . | tail -1
+          echo "::notice::$( (du -sh * ; find . -maxdepth 3 | head -150) | awk '{printf "%s%%0A", $0}')"
+          echo "::notice::$(find . -type f -size +1M -exec du -h {} + | sort -k2 | head -150 | awk '{printf "%s%%0A", $0}')"
