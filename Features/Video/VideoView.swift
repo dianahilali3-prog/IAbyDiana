@@ -14,11 +14,11 @@ struct PromptDraft: Identifiable {
 struct VideoView: View {
     @EnvironmentObject private var env: AppEnvironment
     @EnvironmentObject private var queue: JobQueue
-    @AppStorage("videoEngine") private var engineRaw = VideoEngineKind.animated.rawValue
+    @AppStorage("videoEngineV2") private var engineRaw = VideoEngineKind.sora.rawValue
     @AppStorage("imageEngine") private var imageEngineRaw = ImageEngineKind.mobileO.rawValue
     @State private var drafts: [PromptDraft] = [PromptDraft()]
 
-    private var engine: VideoEngineKind { VideoEngineKind(rawValue: engineRaw) ?? .animated }
+    private var engine: VideoEngineKind { VideoEngineKind(rawValue: engineRaw) ?? .sora }
 
     var body: some View {
         ScrollView {
@@ -31,9 +31,10 @@ struct VideoView: View {
                     if engine == .server && env.serverClient == nil {
                         Label("Configurez le serveur dans Réglages.", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
                     }
-                    if engine == .animated {
-                        Text("Astuce : écris une scène par ligne pour enchaîner plusieurs plans.").font(.caption2)
+                    if engine == .sora && !SoraModels.isInstalled {
+                        Label("Les modèles vidéo (~11 Go) se téléchargent automatiquement : garde l'app ouverte en Wi-Fi.", systemImage: "arrow.down.circle").font(.caption).foregroundStyle(.orange)
                     }
+                    Text("Astuce : écris une scène par ligne pour enchaîner plusieurs plans.").font(.caption2)
                 }
                 ForEach($drafts) { $draft in
                     PromptCard(draft: $draft) { drafts.removeAll { $0.id == draft.id } }
@@ -61,12 +62,15 @@ struct VideoView: View {
     private func launchAll() {
         let images: ImageGenerating = imageEngineRaw == ImageEngineKind.playground.rawValue ? PlaygroundImageEngine() : MobileOImageEngine()
         let server = env.serverClient.map { ServerVideoEngine(client: $0, editor: env.editor) }
+        let editor = env.editor
         let kind = engine
         for d in readyDrafts {
             let req = VideoRequest(prompt: d.text, style: d.style, seconds: d.seconds, startImage: d.image?.cgImage)
             queue.enqueue(kind: .video, title: "\(d.style.rawValue) · \(Int(d.seconds)) s · \(d.text)") { progress in
                 let url: URL
                 switch kind {
+                case .sora:
+                    url = try await SoraVideoEngine(editor: editor).generate(req, progress: progress)
                 case .animated:
                     url = try await AnimatedVideoEngine(images: images).generate(req, progress: progress)
                 case .server:

@@ -3,7 +3,8 @@ import Observation
 import UIKit
 
 /// Préparation automatique au premier lancement : télécharge tout ce dont l'app a besoin, sans aucune action.
-/// 1. Moteur d'images Mobile-O (~3,6 Go)  2. Face swap IA (~430 Mo)  3. Transcription + voix (WhisperKit, Qwen3-TTS).
+/// 1. Moteur d'images Mobile-O (~3,6 Go)  2. Face swap IA (~430 Mo)  3. Transcription + voix (WhisperKit, Qwen3-TTS)
+/// 4. Vidéo IA On-device Sora (~11 Go).
 /// Chaque étape déjà faite est sautée ; une étape qui échoue n'empêche pas les suivantes, et tout est
 /// retenté au lancement suivant (ou avec le bouton « Réessayer »).
 @MainActor
@@ -31,11 +32,26 @@ final class AutoSetup {
 
         await prepareMobileO()
 
+        if !SoraModels.isInstalled {
+            message = "Téléchargement des modèles vidéo (~11 Go)…"; progress = 0
+            do {
+                try await SoraDownloader.install { p in
+                    Task { @MainActor in
+                        guard AutoSetup.shared.running else { return }
+                        AutoSetup.shared.progress = p
+                        AutoSetup.shared.message = "Téléchargement des modèles vidéo… \(Int(p * 100)) %"
+                    }
+                }
+            } catch {
+                failures.append("Vidéo IA : \(error.localizedDescription)")
+            }
+        }
+
         if !ModelStore.isInstalled("faceswap") {
             message = "Préparation du face swap…"; progress = 0
             do {
                 try await FaceSwapDownloader.install { p in
-                    Task { @MainActor in AutoSetup.shared.progress = p }
+                    Task { @MainActor in if AutoSetup.shared.running { AutoSetup.shared.progress = p } }
                 }
             } catch {
                 failures.append("Face swap : \(error.localizedDescription)")
@@ -53,6 +69,7 @@ final class AutoSetup {
                 failures.append("Voix : \(error.localizedDescription)")
             }
         }
+
     }
 
     private func prepareMobileO() async {

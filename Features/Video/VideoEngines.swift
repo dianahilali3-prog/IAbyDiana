@@ -11,14 +11,17 @@ struct VideoRequest: Sendable {
 }
 
 enum VideoEngineKind: String, CaseIterable, Identifiable {
-    case animated = "Animée (iPhone)"
-    case server = "Générative (PC/Mac)"
+    case sora = "IA (iPhone)"
+    case animated = "Animée"
+    case server = "PC/Mac"
     var id: String { rawValue }
 
     var explanation: String {
         switch self {
+        case .sora:
+            "Vraie vidéo générée par IA à partir de ton texte, 100 % sur l'iPhone et illimitée (On-device Sora). Clips de ~2 s en 256×256 agrandis, enchaînés pour faire des vidéos plus longues. Lent : compte plusieurs minutes par clip."
         case .animated:
-            "100 % local et illimité. Les images de chaque scène sont générées par IA puis animées (zoom, travelling, fondus). Les personnages ne bougent pas : aucun modèle vidéo génératif ne tourne aujourd'hui de façon fiable sur iPhone."
+            "Rapide, 100 % local. Une image IA par scène, animée par des mouvements de caméra et des fondus (les personnages ne bougent pas). Accepte une image de départ."
         case .server:
             "Vraie vidéo IA (Wan 2.2) générée sur votre ordinateur, sur le même Wi-Fi. Illimité, mais demande une carte graphique NVIDIA (~24 Go recommandés) ou un Mac puissant (lent)."
         }
