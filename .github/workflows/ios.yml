@@ -27,21 +27,28 @@ jobs:
 
       - name: Compiler pour iPhone (sans signature)
         run: |
-          set -o pipefail
           xcodebuild build -project IAbyDiana.xcodeproj -scheme IAbyDiana \
             -destination 'generic/platform=iOS' \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*IAbyDiana|BUILD (SUCCEEDED|FAILED)" || true
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || true
+          # Chaque erreur devient une annotation GitHub (lisible dans l'onglet Actions).
+          grep -E "^/.*: error: " build.log | sort -u | head -50 | while IFS= read -r l; do
+            f=$(echo "$l" | cut -d: -f1 | sed "s|$GITHUB_WORKSPACE/||"); n=$(echo "$l" | cut -d: -f2)
+            m=$(echo "$l" | sed -E 's/^[^:]*:[0-9]+:[0-9]+: error: //'); echo "::error file=$f,line=$n::$m"
+          done
+          grep -E "error:" build.log | grep -vE "^/" | sort -u | head -20 | sed 's/^/::error::/'
+          tail -5 build.log
           grep -q "BUILD SUCCEEDED" build.log
 
       - name: Tests sur simulateur iPhone 17 Pro Max
         run: |
-          set -o pipefail
           SIM=$(xcrun simctl list devices available | grep -m1 "iPhone 17 Pro Max" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           xcodebuild test -project IAbyDiana.xcodeproj -scheme IAbyDiana \
             -destination "id=$SIM" \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO | tee test.log | grep -E "Test Case|error:|TEST (SUCCEEDED|FAILED)|Executed" || true
+            CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || true
+          grep -E "error:|failed \(" test.log | sort -u | head -50 | sed 's/^/::error::/'
+          grep -E "Executed|TEST (SUCCEEDED|FAILED)" test.log | tail -3
           grep -q "TEST SUCCEEDED" test.log
 
       - name: Journaux
