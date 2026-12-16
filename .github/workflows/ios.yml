@@ -59,7 +59,7 @@ jobs:
           grep -E "Executed|TEST (SUCCEEDED|FAILED)" test.log | tail -3 | sed 's/^/::notice::/'
           if ! grep -q "TEST SUCCEEDED" test.log; then
             # GitHub limite à 10 annotations d'erreur par étape : on regroupe chaque bloc en une seule (%0A = saut de ligne).
-            echo "::error::indices: $(grep -iE 'crash|signal|fatal|exception|terminated|restarting|simulator|error' test.log | sort -u | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error::indices: $(grep -iE 'error:|failed|crash|restarting|unexpected|exception|terminat|Testing failed|Montage' test.log | awk 'length($0) < 400' | sort -u | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             echo "::error::fin du journal: $(tail -40 test.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           fi

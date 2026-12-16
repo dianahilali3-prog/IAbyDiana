@@ -92,12 +92,22 @@ final class VideoEditor: @unchecked Sendable {
     /// Export MP4 haute qualité. Filigrane visible optionnel ; métadonnées IA toujours présentes.
     func export(_ c: Composition, watermark: Bool, kind: String = "montage", model: String = "—",
                 to output: URL = WorkDir.newFile("mp4")) async throws -> URL {
-        let videoComposition = c.videoComposition
+        let metadata = Provenance.metadata(kind: kind, model: model)
         if watermark {
-            videoComposition.animationTool = Provenance.animationTool(renderSize: videoComposition.renderSize)
+            // Filigrane appliqué image par image (même moteur que le face swap) plutôt qu'avec
+            // AVVideoCompositionCoreAnimationTool, peu fiable hors appareil (simulateur, tests).
+            let plain = WorkDir.temp("mp4")
+            defer { try? FileManager.default.removeItem(at: plain) }
+            try await Self.runExport(asset: c.composition, to: plain, videoComposition: c.videoComposition,
+                                     audioMix: c.audioMix, metadata: metadata)
+            try? FileManager.default.removeItem(at: output)
+            try await VideoFrameProcessor.process(input: plain, output: output, metadata: metadata) { frame, _ in
+                Provenance.applyWatermark(frame)
+            }
+        } else {
+            try await Self.runExport(asset: c.composition, to: output, videoComposition: c.videoComposition,
+                                     audioMix: c.audioMix, metadata: metadata)
         }
-        try await Self.runExport(asset: c.composition, to: output, videoComposition: videoComposition,
-                                 audioMix: c.audioMix, metadata: Provenance.metadata(kind: kind, model: model))
         await AuditLog.shared.record("export", ["file": output.lastPathComponent, "kind": kind, "watermark": "\(watermark)"])
         return output
     }

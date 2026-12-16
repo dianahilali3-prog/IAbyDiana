@@ -52,20 +52,6 @@ enum Provenance {
         return ci.transformed(by: .init(translationX: size.width - b.size.width - margin, y: margin))
     }
 
-    /// Filigrane pour AVVideoComposition (compatible avec les instructions de calque du montage).
-    static func animationTool(renderSize: CGSize) -> AVVideoCompositionCoreAnimationTool {
-        let parent = CALayer(), video = CALayer(), mark = CALayer()
-        parent.frame = CGRect(origin: .zero, size: renderSize)
-        video.frame = parent.frame
-        let b = badge(videoHeight: renderSize.height)
-        let margin = renderSize.height * 0.03
-        mark.contents = b.cgImage
-        // Dans l'outil d'animation, l'origine est en bas à gauche : y = marge → bas de l'image.
-        mark.frame = CGRect(x: renderSize.width - b.size.width - margin, y: margin, width: b.size.width, height: b.size.height)
-        parent.addSublayer(video); parent.addSublayer(mark)
-        return AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: video, in: parent)
-    }
-
     static func applyWatermark(_ image: CIImage) -> CIImage {
         watermarkImage(for: image.extent.size).composited(over: image)
     }
