@@ -13,6 +13,8 @@ Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et 
 | Image texte → image | **Mobile-O** (MLX, ~1,5 Go, téléchargé dans Réglages) | ✅ illimité | Code repris tel quel du dépôt officiel |
 | Image (alternative) | **Image Playground** d'Apple | ✅ | Styles imposés par Apple : animation, illustration, croquis |
 | Édition d'image | Image Playground (image + texte) | ✅ | Mobile-O public n'a pas de fonction d'édition |
+| Vidéo « Diana Motion » (par défaut) | Moteur maison : images clés IA, sujet détouré (Vision), décor animé, caméra en profondeur, particules selon le prompt (pluie, neige, magie, feu, nuit, soleil, brume, vent), transitions par morphing (flux optique), 2 à 15 s en 1024×1024 | ✅ illimité, 100 % iPhone | Animation d'images IA, pas un réseau vidéo entraîné. S'adapte à tes goûts avec 👍/👎 (réglages de mouvement), ne « devient » pas un générateur neuronal |
+| Vidéo « Sora (iPhone) » | On-device Sora (Open-Sora 1.2 en CoreML) : vraie vidéo générative | ✅ illimité | 256×256 agrandi, ~2 s par clip, plusieurs minutes par clip ; ~11 Go téléchargés automatiquement (dès que la release `sora-v1` est complète) ; conçu pour iPhone 15 Pro, non testé sur 17 Pro Max |
 | Vidéo « Animée (iPhone) » | Images Mobile-O + mouvements de caméra (Ken Burns) + fondus | ✅ illimité | Ce n'est **pas** une vraie vidéo générative (voir §2) |
 | Vidéo « Générative (PC/Mac) » | **Wan 2.2 TI2V-5B** sur ton ordinateur (serveur `server/`) | ✅ sur ton réseau | Nécessite un PC avec GPU NVIDIA ≥ 24 Go ou un Mac Apple Silicon (lent) |
 | Face swap | Géométrique (Vision + CoreImage), sans modèle | ✅ | Qualité limitée : aligne et fusionne le visage, pas de réalisme type deepfake |
@@ -91,6 +93,7 @@ Les tests sont dans `Tests/IAbyDianaTests/`. Lance-les avec **⌘U**, sur l'iPho
 | Phase | Fichier | Critère de réussite |
 |---|---|---|
 | 1. Socle | `Phase1_CoreTests` | Tâches lourdes en série, erreurs remontées, journal |
+| 2. Diana Motion | `Phase2_DianaMotionTests` | Plan des scènes et effets, apprentissage 👍/👎 persistant, particules, vidéo de 12 s |
 | 2. Image/vidéo | `Phase2_ImageVideoTests` | Vidéo Ken Burns de la bonne durée, un plan par ligne de prompt, PNG marqué IA ; Mobile-O 512² en < 30 s (ignoré si non téléchargé) |
 | 3. Transformation | `Phase3_TransformTests` | Alignement de visage, erreur si aucun visage, durée conservée après changement de décor, voix française, arabe → voix système, consentement obligatoire, remplacement audio |
 | 4. Agent | `Phase4_AgentTests` | Analyse Wikipédia / Instant Answer / Commons, routage d'intention, recherche réelle (ignorée sans réseau), agent toujours disponible |
