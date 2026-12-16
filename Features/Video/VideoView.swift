@@ -14,11 +14,11 @@ struct PromptDraft: Identifiable {
 struct VideoView: View {
     @EnvironmentObject private var env: AppEnvironment
     @EnvironmentObject private var queue: JobQueue
-    @AppStorage("videoEngineV2") private var engineRaw = VideoEngineKind.sora.rawValue
+    @AppStorage("videoEngineV3") private var engineRaw = VideoEngineKind.diana.rawValue
     @AppStorage("imageEngine") private var imageEngineRaw = ImageEngineKind.mobileO.rawValue
     @State private var drafts: [PromptDraft] = [PromptDraft()]
 
-    private var engine: VideoEngineKind { VideoEngineKind(rawValue: engineRaw) ?? .sora }
+    private var engine: VideoEngineKind { VideoEngineKind(rawValue: engineRaw) ?? .diana }
 
     var body: some View {
         ScrollView {
@@ -26,7 +26,7 @@ struct VideoView: View {
                 Card {
                     Picker("Moteur", selection: $engineRaw) {
                         ForEach(VideoEngineKind.allCases) { Text($0.rawValue).tag($0.rawValue) }
-                    }.pickerStyle(.segmented)
+                    }.pickerStyle(.menu)
                     Text(engine.explanation).font(.caption).foregroundStyle(.secondary)
                     if engine == .server && env.serverClient == nil {
                         Label("Configurez le serveur dans Réglages.", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
@@ -69,6 +69,8 @@ struct VideoView: View {
             queue.enqueue(kind: .video, title: "\(d.style.rawValue) · \(Int(d.seconds)) s · \(d.text)") { progress in
                 let url: URL
                 switch kind {
+                case .diana:
+                    url = try await DianaMotionEngine(images: images).generate(req, progress: progress)
                 case .sora:
                     url = try await SoraVideoEngine(editor: editor).generate(req, progress: progress)
                 case .animated:

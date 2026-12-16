@@ -97,6 +97,7 @@ final class JobQueue: ObservableObject {
 /// Vue réutilisable affichant l'état d'une tâche.
 struct JobRow: View {
     @ObservedObject var job: Job
+    @State private var rated = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -106,7 +107,18 @@ struct JobRow: View {
                 switch job.state {
                 case .pending: Text("En attente…").font(.caption).foregroundStyle(.secondary)
                 case .running(let p): ProgressView(value: p).tint(Theme.accent)
-                case .done(let url): ShareLink(item: url) { Label("Partager", systemImage: "square.and.arrow.up") }.font(.caption)
+                case .done(let url):
+                    HStack(spacing: 14) {
+                        ShareLink(item: url) { Label("Partager", systemImage: "square.and.arrow.up") }.font(.caption)
+                        if MotionLearner.shared.canRate(url) && !rated {
+                            Button { MotionLearner.shared.feedback(for: url, liked: true); rated = true } label: { Text("👍") }
+                                .frame(minWidth: 44, minHeight: 44)
+                            Button { MotionLearner.shared.feedback(for: url, liked: false); rated = true } label: { Text("👎") }
+                                .frame(minWidth: 44, minHeight: 44)
+                        } else if rated {
+                            Text("Merci, j'apprends ✨").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
                 case .failed(let msg): Text(msg).font(.caption).foregroundStyle(.red)
                 case .cancelled: Text("Annulée").font(.caption).foregroundStyle(.secondary)
                 }

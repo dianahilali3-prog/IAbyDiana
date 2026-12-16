@@ -11,13 +11,16 @@ struct VideoRequest: Sendable {
 }
 
 enum VideoEngineKind: String, CaseIterable, Identifiable {
-    case sora = "IA (iPhone)"
+    case diana = "Diana Motion"
+    case sora = "Sora (iPhone)"
     case animated = "Animée"
     case server = "PC/Mac"
     var id: String { rawValue }
 
     var explanation: String {
         switch self {
+        case .diana:
+            "Mon moteur vidéo : 2 à 15 s, 100 % sur l'iPhone, illimité. Image IA par scène, sujet qui respire et bouge, décor vivant, caméra en profondeur, pluie/neige/étincelles selon ton texte, transitions par morphing. Il s'améliore avec tes 👍/👎."
         case .sora:
             "Vraie vidéo générée par IA à partir de ton texte, 100 % sur l'iPhone et illimitée (On-device Sora). Clips de ~2 s en 256×256 agrandis, enchaînés pour faire des vidéos plus longues. Lent : compte plusieurs minutes par clip."
         case .animated:

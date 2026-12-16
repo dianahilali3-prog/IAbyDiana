@@ -9,6 +9,8 @@ on:
   push:
     paths:
       - .github/workflows/sora-models.yml
+  schedule:
+    - cron: "17 */6 * * *"   # Google Drive limite parfois les téléchargements : on réessaie toutes les 6 h jusqu'à ce que ce soit complet
 
 permissions:
   contents: write
@@ -47,8 +49,21 @@ jobs:
           set -e
           W=$RUNNER_TEMP/sora; mkdir -p $W/out; cd $W
           git clone -q --depth 1 https://github.com/eai-lab/On-device-Sora src
-          cp src/On-device/On-device-Sora/tokenizer.json src/On-device/On-device-Sora/tokenizer_config.json out/
-          echo "[]" > manifest.json
+          # Parties publiées par un ancien run sans marqueur : on reconstruit leur manifeste depuis la release.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" -q '.assets[]|[.name,.size]|@tsv' > existing.tsv
+          python3 - existing.tsv <<'PY'
+          import json, sys
+          rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1]) if l.strip()]
+          names = {r[0] for r in rows}
+          parts = {"1aSQ_XBWR6n4YUS4fC51RFLoFppar0IQ1": ("t5", "tokenizer"), "1zSnkLJQ1oaqCAup_5cs-AUWLBLJWr48s": ("vae_",)}
+          for pid, prefixes in parts.items():
+              if f"part-{pid}.json" in names: continue
+              entries = [{"asset": n, "path": n.replace("--", "/"), "size": int(sz)} for n, sz in rows if n.startswith(prefixes)]
+              if len(entries) > 20:
+                  json.dump(entries, open(f"part-{pid}.json", "w")); print("marqueur reconstruit", pid, len(entries))
+          PY
+          for f in part-*.json; do if [ -f "$f" ]; then gh release upload "$TAG" "$f" -R "$GITHUB_REPOSITORY" --clobber; fi; done
+          ASSETS=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
           publish() {   # aplatit out/ en assets, ajoute au manifeste, publie, vide out/
             python3 - "$W/out" "$W/flat" "$W/manifest.json" <<'PY'
           import json, os, shutil, sys
@@ -64,11 +79,23 @@ jobs:
           json.dump(entries, open(man, "w"))
           PY
             gh release upload "$TAG" "$W"/flat/* -R "$GITHUB_REPOSITORY" --clobber
+            cp "$W/manifest.json" "$W/part-$1.json"
+            gh release upload "$TAG" "$W/part-$1.json" -R "$GITHUB_REPOSITORY" --clobber
             rm -rf "$W/flat" "$W/out"; mkdir -p "$W/out"
           }
           for id in 1aSQ_XBWR6n4YUS4fC51RFLoFppar0IQ1 1zSnkLJQ1oaqCAup_5cs-AUWLBLJWr48s 1J-w_iheElc90Ht7U8d3u55coa5elT52b; do
+            if echo "$ASSETS" | grep -qx "part-$id.json"; then echo "::notice::Partie $id déjà publiée"; continue; fi
+            echo "[]" > manifest.json
+            if [ "$id" = 1aSQ_XBWR6n4YUS4fC51RFLoFppar0IQ1 ]; then
+              cp src/On-device/On-device-Sora/tokenizer.json src/On-device/On-device-Sora/tokenizer_config.json out/
+            fi
             mkdir -p x && cd x
-            gdown -q "$id" -O part.zip
+            ok=0
+            for try in 1 2 3; do
+              if gdown -q "$id" -O part.zip; then ok=1; break; fi
+              sleep 600
+            done
+            if [ $ok = 0 ]; then echo "::warning::Google Drive limite $id pour l'instant, nouvel essai automatique dans 6 h"; cd $W; rm -rf x; MISSING=1; continue; fi
             unzip -q part.zip -x '__MACOSX/*' 'STDiTTDTM/*' '*/STDiTTDTM/*' && rm part.zip
             find . -name "*.mlpackage" -type d -prune | while read p; do
               xcrun coremlcompiler compile "$p" "$W/out" > /dev/null
@@ -76,8 +103,12 @@ jobs:
             done
             cd $W && rm -rf x
             du -sh out; df -h . | tail -1
-            publish
+            publish "$id"
           done
-          cp manifest.json sora-manifest.json
+          if [ -n "$MISSING" ]; then exit 0; fi
+          for id in 1aSQ_XBWR6n4YUS4fC51RFLoFppar0IQ1 1zSnkLJQ1oaqCAup_5cs-AUWLBLJWr48s 1J-w_iheElc90Ht7U8d3u55coa5elT52b; do
+            [ -f "part-$id.json" ] || gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "part-$id.json" -D .
+          done
+          python3 -c "import json,glob;json.dump(sum((json.load(open(f)) for f in sorted(glob.glob('part-*.json'))),[]),open('sora-manifest.json','w'))"
           python3 -c "import json;m=json.load(open('sora-manifest.json'));print('::notice::',len(m),'fichiers,',round(sum(e['size'] for e in m)/1e9,2),'Go')"
           gh release upload "$TAG" sora-manifest.json -R "$GITHUB_REPOSITORY" --clobber
