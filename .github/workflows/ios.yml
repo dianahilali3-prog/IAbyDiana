@@ -23,7 +23,15 @@ jobs:
           xcodegen generate
 
       - name: Résoudre les paquets Swift
-        run: xcodebuild -resolvePackageDependencies -project IAbyDiana.xcodeproj -scheme IAbyDiana
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project IAbyDiana.xcodeproj -scheme IAbyDiana > resolve.log 2>&1 && { ok=1; break; }
+            sleep 20
+          done
+          grep -iE "error|failed|could not|unable" resolve.log | sort -u | head -30 | sed 's/^/::error::/'
+          tail -20 resolve.log
+          [ $ok = 1 ]
 
       - name: Compiler pour iPhone (sans signature)
         run: |
