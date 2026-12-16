@@ -29,7 +29,7 @@ jobs:
           python - <<'PY'
           import os, traceback, gdown
           try:
-              files = gdown.download_folder(os.environ["FOLDER"], skip_download=True, remaining_ok=True, quiet=True)
+              files = gdown.download_folder(os.environ["FOLDER"], skip_download=True, quiet=True)
               lines = [f"{f.path}  id={f.id}" for f in files]
               print(f"::notice::{len(lines)} fichiers%0A" + "%0A".join(lines[:300]))
           except Exception:
