@@ -19,7 +19,6 @@ enum VideoFrameProcessor {
 
     static func process(input: URL, output: URL,
                         progress: (@Sendable (Double) -> Void)? = nil,
-                        metadata: [AVMetadataItem] = [],
                         transform: @escaping FrameTransform) async throws {
         let asset = AVURLAsset(url: input)
         guard let vTrack = try await asset.loadTracks(withMediaType: .video).first else { throw DianaError.noVideoTrack }
@@ -47,7 +46,6 @@ enum VideoFrameProcessor {
         // Écriture
         try? FileManager.default.removeItem(at: output)
         let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
-        writer.metadata = metadata
         let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(outSize.width),

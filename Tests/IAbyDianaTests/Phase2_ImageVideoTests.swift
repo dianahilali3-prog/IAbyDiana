@@ -10,7 +10,7 @@ final class Phase2_ImageVideoTests: XCTestCase {
     func testKenBurnsRendersPlayableVideo() async throws {
         let frames = [TestMedia.image(red: 1, green: 0.4, blue: 0.7), TestMedia.image(red: 0.7, green: 0.7, blue: 0.7)]
         let url = try await KenBurnsRenderer.render(keyframes: frames, totalSeconds: 3, size: CGSize(width: 512, height: 512),
-                                                    fps: 30, watermark: true) { _ in }
+                                                    fps: 30) { _ in }
         let d = try await TestMedia.duration(url)
         XCTAssertEqual(d, 3, accuracy: 0.15)
         let size = try await TestMedia.videoSize(url)
@@ -22,20 +22,18 @@ final class Phase2_ImageVideoTests: XCTestCase {
         let fake = CountingImageEngine()
         let req = VideoRequest(prompt: "une plage\nune forêt\nune ville", style: .anime, seconds: 3, startImage: nil)
         let engine = AnimatedVideoEngine(images: fake, outputSize: CGSize(width: 256, height: 256), fps: 15)
-        let url = try await engine.generate(req, watermark: false) { _ in }
+        let url = try await engine.generate(req) { _ in }
         let calls = await fake.count
         XCTAssertEqual(calls, 3)
         let d = try await TestMedia.duration(url)
         XCTAssertEqual(d, 3, accuracy: 0.2)
     }
 
-    func testSavedImageCarriesAIDescription() throws {
-        let url = try saveGenerated(TestMedia.image(red: 1, green: 0, blue: 0.5), style: .manga, watermark: true)
+    func testSavedImageIsReadablePNG() throws {
+        let url = try saveGenerated(TestMedia.image(red: 1, green: 0, blue: 0.5))
         let src = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
-        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
-        let png = props?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
-        let desc = png?[kCGImagePropertyPNGDescription] as? String
-        XCTAssertEqual(desc?.contains("Généré par IA"), true)
+        let img = try XCTUnwrap(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        XCTAssertEqual(img.width, 512)
     }
 
     /// Critère : une image 512×512 générée par Mobile-O en moins de 30 s (chargement inclus, hors premier téléchargement).

@@ -73,10 +73,10 @@ struct MontageView: View {
     }
 
     private func export() {
-        let clips = clips, voice = voiceOver, editor = env.editor, wm = env.visibleWatermark
+        let clips = clips, voice = voiceOver, editor = env.editor
         queue.enqueue(kind: .export, title: "Montage de \(clips.count) clip(s)") { _ in
             let c = try await editor.build(clips: clips, voiceOver: voice, originalVolume: voice == nil ? 1 : 0.3)
-            return try await editor.export(c, watermark: wm)
+            return try await editor.export(c)
         }
     }
 }

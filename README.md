@@ -1,6 +1,6 @@
 # IA by Diana
 
-Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et de vidéos en local, transformation vidéo (visage, décor, voix), montage, agent IA, conformité (consentement, marquage IA, journal d'audit).
+Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et de vidéos en local, transformation vidéo (visage, décor, voix), montage, agent IA.
 
 > ⚠️ **Le code n'a pas encore été compilé.** Il a été écrit sans Mac. Les signatures des dépendances (MLX, Mobile-O, WhisperKit, TTSKit, diffusers) ont été vérifiées dans leur code source réel, mais la première compilation dans Xcode peut révéler des erreurs. Voir « Incertitudes » plus bas.
 
@@ -23,7 +23,7 @@ Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et 
 | Clonage de voix | **Chatterbox Multilingual** sur ton ordinateur | réseau local | Consentement obligatoire |
 | Montage | AVFoundation : coupe, ordre, voix off, export MP4 | ✅ | |
 | Agent IA | Apple Intelligence (FoundationModels) → sinon Mobile-O chat → sinon recherche seule | ✅ + web | Recherche via Wikipédia, DuckDuckGo Instant Answer, Wikimedia Commons |
-| Conformité | Consentement (3 cases), métadonnées IA, filigrane, journal JSONL | ✅ | Signature C2PA : interface prête, pas de signataire (voir §2) |
+| Consentement | Confirmation avant face swap / voix d'une vraie personne, journal local | ✅ | |
 
 ---
 
@@ -39,12 +39,18 @@ Application iOS (SwiftUI, iOS 26, iPhone 17 Pro Max) : génération d'images et 
 4. **Recherche DuckDuckGo en « scraping » : bloquée** (page anti-robot).
    → **Remplacée par** des API officielles et gratuites : Wikipédia, DuckDuckGo Instant Answer, Wikimedia Commons (images libres, avec licence et auteur enregistrés).
 5. **Licence Mobile-O : CC BY-NC-SA 4.0**, usage **non commercial** uniquement (voir `Vendor/NOTICE.md`). Si tu veux vendre l'app, il faut retirer Mobile-O et garder Image Playground.
-6. **C2PA :** aucune bibliothèque Swift C2PA simple et maintenue n'a été trouvée. L'app écrit donc les métadonnées « généré par IA » (MP4 et PNG), un filigrane visible (désactivable) et un journal d'audit. Le protocole `C2PASigner` est prêt pour brancher un signataire plus tard.
-7. **Mémoire :** une seule tâche lourde à la fois (file d'attente), vérification de la mémoire libre avant chaque tâche, entitlement `increased-memory-limit`, et déchargement de Mobile-O possible dans Réglages.
+6. **Mémoire :** une seule tâche lourde à la fois (file d'attente), vérification de la mémoire libre avant chaque tâche, entitlement `increased-memory-limit`, et déchargement de Mobile-O possible dans Réglages.
 
 ---
 
-## 3. Installation (Mac nécessaire)
+## 3. Installer l'app sur l'iPhone SANS Mac (Sideloadly, Windows ou Mac)
+
+1. Sur GitHub, onglet **Actions** › dernier « iOS build & tests » › en bas, **Artifacts** › télécharge **IAbyDiana-ipa** (dézippe : tu obtiens `IAbyDiana.ipa`).
+2. Installe **Sideloadly** (sideloadly.io) sur ton PC, branche l'iPhone en USB, glisse `IAbyDiana.ipa` dedans, entre ton identifiant Apple, clique **Start**.
+3. Sur l'iPhone : Réglages › Général › VPN et gestion de l'appareil › fais confiance à ton identifiant ; active aussi Réglages › Confidentialité › **Mode développeur**.
+4. Avec un identifiant Apple gratuit, l'app doit être réinstallée tous les 7 jours (Sideloadly peut le faire automatiquement) ; avec un compte développeur payant, 1 an.
+
+## 3 bis. Installation avec un Mac (Xcode)
 
 Prérequis : Mac avec **Xcode 26**, ton iPhone en mode développeur, un compte Apple (gratuit ou payant).
 
@@ -83,7 +89,7 @@ Les tests sont dans `Tests/IAbyDianaTests/`. Lance-les avec **⌘U**, sur l'iPho
 
 | Phase | Fichier | Critère de réussite |
 |---|---|---|
-| 1. Socle | `Phase1_CoreTests` | Tâches lourdes en série, erreurs remontées, filigrane, métadonnées IA, journal d'audit |
+| 1. Socle | `Phase1_CoreTests` | Tâches lourdes en série, erreurs remontées, journal |
 | 2. Image/vidéo | `Phase2_ImageVideoTests` | Vidéo Ken Burns de la bonne durée, un plan par ligne de prompt, PNG marqué IA ; Mobile-O 512² en < 30 s (ignoré si non téléchargé) |
 | 3. Transformation | `Phase3_TransformTests` | Alignement de visage, erreur si aucun visage, durée conservée après changement de décor, voix française, arabe → voix système, consentement obligatoire, remplacement audio |
 | 4. Agent | `Phase4_AgentTests` | Analyse Wikipédia / Instant Answer / Commons, routage d'intention, recherche réelle (ignorée sans réseau), agent toujours disponible |

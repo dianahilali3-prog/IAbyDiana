@@ -59,7 +59,6 @@ struct VideoView: View {
     private var readyDrafts: [PromptDraft] { drafts.filter { !$0.text.isEmpty || $0.image != nil } }
 
     private func launchAll() {
-        let wm = env.visibleWatermark
         let images: ImageGenerating = imageEngineRaw == ImageEngineKind.playground.rawValue ? PlaygroundImageEngine() : MobileOImageEngine()
         let server = env.serverClient.map { ServerVideoEngine(client: $0, editor: env.editor) }
         let kind = engine
@@ -69,10 +68,10 @@ struct VideoView: View {
                 let url: URL
                 switch kind {
                 case .animated:
-                    url = try await AnimatedVideoEngine(images: images).generate(req, watermark: wm, progress: progress)
+                    url = try await AnimatedVideoEngine(images: images).generate(req, progress: progress)
                 case .server:
                     guard let server else { throw DianaError.serverUnavailable }
-                    url = try await server.generate(req, watermark: wm, progress: progress)
+                    url = try await server.generate(req, progress: progress)
                 }
                 await AuditLog.shared.record("video.generate", ["engine": kind.rawValue, "style": req.style.rawValue])
                 return url

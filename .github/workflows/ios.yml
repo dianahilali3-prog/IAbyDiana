@@ -48,6 +48,25 @@ jobs:
           tail -5 build.log
           grep -q "BUILD SUCCEEDED" build.log
 
+      - name: Fabriquer l'IPA (Release, non signée)
+        run: |
+          xcodebuild build -project IAbyDiana.xcodeproj -scheme IAbyDiana -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath dd \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > ipa.log 2>&1 || { tail -30 ipa.log; exit 1; }
+          APP=$(find dd/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry IAbyDiana.ipa Payload
+          ls -lh IAbyDiana.ipa
+
+      - name: Publier l'IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: IAbyDiana-ipa
+          path: IAbyDiana.ipa
+          compression-level: 0
+          retention-days: 90
+
       - name: Tests sur simulateur iPhone 17 Pro Max
         run: |
           SIM=$(xcrun simctl list devices available | grep -m1 "iPhone 17 Pro Max" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')

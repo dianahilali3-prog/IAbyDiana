@@ -23,7 +23,6 @@ final class AppEnvironment: ObservableObject {
 
     private var defaults: UserDefaults { .standard }
 
-    var visibleWatermark: Bool { defaults.object(forKey: "visibleWatermark") as? Bool ?? true }
 
     /// Client du serveur local, ou nil s'il est désactivé / mal configuré.
     var serverClient: LocalServerClient? {

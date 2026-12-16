@@ -5,7 +5,7 @@ import CoreImage.CIFilterBuiltins
 
 protocol FaceSwapping: Sendable {
     var name: String { get }
-    func swapVideo(input: URL, sourceFace: CGImage, watermark: Bool,
+    func swapVideo(input: URL, sourceFace: CGImage,
                    progress: (@Sendable (Double) -> Void)?) async throws -> URL
 }
 
@@ -27,7 +27,7 @@ enum FaceSwapFactory {
 struct GeometricFaceSwap: FaceSwapping {
     let name = "Géométrique (sans modèle)"
 
-    func swapVideo(input: URL, sourceFace: CGImage, watermark: Bool,
+    func swapVideo(input: URL, sourceFace: CGImage,
                    progress: (@Sendable (Double) -> Void)?) async throws -> URL {
         let source = CIImage(cgImage: sourceFace)
         guard let src = try FaceGeometry.largest(in: source) else { throw DianaError.noFaceFound }
@@ -42,7 +42,7 @@ struct GeometricFaceSwap: FaceSwapping {
             } else {
                 smoother.reset()
             }
-            return watermark ? Provenance.applyWatermark(out) : out
+            return out
         }
         await AuditLog.shared.record("faceswap.video", ["engine": name, "file": output.lastPathComponent])
         return output
@@ -132,7 +132,7 @@ final class InswapperFaceSwap: FaceSwapping, @unchecked Sendable {
         self.encoder = try ModelStore.loadCoreML("faceswap/" + config.encoder, units: .cpuAndNeuralEngine)
     }
 
-    func swapVideo(input: URL, sourceFace: CGImage, watermark: Bool,
+    func swapVideo(input: URL, sourceFace: CGImage,
                    progress: (@Sendable (Double) -> Void)?) async throws -> URL {
         let latent = try identity(of: CIImage(cgImage: sourceFace))
         let output = WorkDir.newFile("mp4", prefix: "faceswap")
@@ -142,7 +142,7 @@ final class InswapperFaceSwap: FaceSwapping, @unchecked Sendable {
             if let face = try FaceGeometry.largest(in: frame) {
                 out = try swap(face: face, in: out, original: frame, latent: latent)
             }
-            return watermark ? Provenance.applyWatermark(out) : out
+            return out
         }
         await AuditLog.shared.record("faceswap.video", ["engine": name, "file": output.lastPathComponent])
         return output

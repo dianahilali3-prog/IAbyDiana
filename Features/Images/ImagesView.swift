@@ -69,20 +69,20 @@ struct ImagesView: View {
     }
 
     private func generate() {
-        let p = prompt, s = style, wm = env.visibleWatermark
+        let p = prompt, s = style
         let gen: ImageGenerating = engine == .mobileO ? MobileOImageEngine() : PlaygroundImageEngine()
         queue.enqueue(kind: .image, title: "\(engine.rawValue) · \(s.rawValue) · \(p)") { _ in
             let image = try await gen.generate(prompt: p, style: s, seed: nil)
             await AuditLog.shared.record("image.generate", ["engine": "\(type(of: gen))", "style": s.rawValue])
-            return try saveGenerated(image, style: s, watermark: wm)
+            return try saveGenerated(image)
         }
     }
 
     private func edit() {
         guard let cg = editSource?.cgImage else { return }
-        let i = instruction, s = style, wm = env.visibleWatermark
+        let i = instruction, s = style
         queue.enqueue(kind: .image, title: "Édition · \(i)") { _ in
-            try saveGenerated(try await PlaygroundImageEngine().edit(image: cg, instruction: i, style: s), style: nil, watermark: wm)
+            try saveGenerated(try await PlaygroundImageEngine().edit(image: cg, instruction: i, style: s))
         }
     }
 }

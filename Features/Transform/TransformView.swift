@@ -168,7 +168,7 @@ struct TransformView: View {
             }
         }
         let images: ImageGenerating = imageEngineRaw == ImageEngineKind.playground.rawValue ? PlaygroundImageEngine() : MobileOImageEngine()
-        let pipeline = TransformPipeline(editor: env.editor, images: images, server: env.serverClient, watermark: env.visibleWatermark)
+        let pipeline = TransformPipeline(editor: env.editor, images: images, server: env.serverClient)
         let opts = options
         queue.enqueue(kind: .transform, title: summary) { progress in
             try await pipeline.run(video: video, options: opts, progress: progress)

@@ -37,7 +37,7 @@ final class Phase3_TransformTests: XCTestCase {
         let video = try await TestMedia.video(seconds: 1)
         do {
             _ = try await GeometricFaceSwap().swapVideo(input: video, sourceFace: TestMedia.image(red: 0, green: 0, blue: 1),
-                                                        watermark: false, progress: nil)
+                                                        progress: nil)
             XCTFail("aurait dû échouer : aucun visage")
         } catch DianaError.noFaceFound {
             // attendu
@@ -46,7 +46,7 @@ final class Phase3_TransformTests: XCTestCase {
 
     func testMattingProducesVideoOfSameDuration() async throws {
         let video = try await TestMedia.video(seconds: 1)
-        let out = try await MattingEngine().composite(video: video, background: .image(BackgroundPreset.rosePastel.image), watermark: true)
+        let out = try await MattingEngine().composite(video: video, background: .image(BackgroundPreset.rosePastel.image))
         let a = try await TestMedia.duration(video), b = try await TestMedia.duration(out)
         XCTAssertEqual(a, b, accuracy: 0.1)
     }
@@ -66,7 +66,7 @@ final class Phase3_TransformTests: XCTestCase {
 
     func testConsentIsEnforcedByPipeline() async throws {
         let video = try await TestMedia.video(seconds: 1)
-        let pipeline = TransformPipeline(editor: VideoEditor(), images: CountingImageEngine(), server: nil, watermark: false)
+        let pipeline = TransformPipeline(editor: VideoEditor(), images: CountingImageEngine(), server: nil)
         var options = TransformOptions()
         options.referenceFace = TestMedia.image(red: 1, green: 1, blue: 1)
         do {
@@ -80,7 +80,7 @@ final class Phase3_TransformTests: XCTestCase {
     func testMontageConcatenatesAndReplacesAudio() async throws {
         let a = try await TestMedia.video(seconds: 1), b = try await TestMedia.video(seconds: 2)
         let editor = VideoEditor()
-        let joined = try await editor.concatenate([a, b], watermark: true)
+        let joined = try await editor.concatenate([a, b])
         let d = try await TestMedia.duration(joined)
         XCTAssertEqual(d, 3, accuracy: 0.15)
 
@@ -95,7 +95,7 @@ final class Phase3_TransformTests: XCTestCase {
         clip.start = CMTime(seconds: 0.5, preferredTimescale: 600)
         clip.end = CMTime(seconds: 1.5, preferredTimescale: 600)
         let editor = VideoEditor()
-        let out = try await editor.export(editor.build(clips: [clip]), watermark: false)
+        let out = try await editor.export(editor.build(clips: [clip]))
         let d = try await TestMedia.duration(out)
         XCTAssertEqual(d, 1, accuracy: 0.15)
     }

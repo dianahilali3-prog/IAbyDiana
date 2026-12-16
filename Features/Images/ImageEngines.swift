@@ -79,21 +79,12 @@ struct PlaygroundImageEngine: ImageGenerating {
     }
 }
 
-/// Enregistre une image générée (PNG) avec mention IA dans les métadonnées et filigrane optionnel.
-func saveGenerated(_ image: CGImage, style: VisualStyle?, watermark: Bool) throws -> URL {
-    var ci = CIImage(cgImage: image)
-    if watermark { ci = Provenance.applyWatermark(ci) }
-    guard let cg = sharedCIContext.createCGImage(ci, from: ci.extent) else { throw DianaError.writerFailed("image") }
+/// Enregistre une image générée en PNG.
+func saveGenerated(_ cg: CGImage) throws -> URL {
     let url = WorkDir.newFile("png", prefix: "image")
     guard let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
     else { throw DianaError.writerFailed("png") }
-    let props: [CFString: Any] = [
-        kCGImagePropertyPNGDictionary: [
-            kCGImagePropertyPNGDescription: Provenance.label + (style.map { " · style \($0.rawValue)" } ?? ""),
-            kCGImagePropertyPNGSoftware: "IA by Diana (iOS)",
-        ]
-    ]
-    CGImageDestinationAddImage(dest, cg, props as CFDictionary)
+    CGImageDestinationAddImage(dest, cg, nil)
     guard CGImageDestinationFinalize(dest) else { throw DianaError.writerFailed("png") }
     return url
 }

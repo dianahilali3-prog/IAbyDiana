@@ -32,7 +32,7 @@ struct AnimatedVideoEngine: Sendable {
     var outputSize = CGSize(width: 1024, height: 1024)
     var fps: Int32 = 30
 
-    func generate(_ req: VideoRequest, watermark: Bool, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+    func generate(_ req: VideoRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         // Scènes : chaque ligne non vide du prompt ; sinon une scène toutes les ~4 s (graines différentes).
         let lines = req.prompt.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let shotCount: Int
@@ -50,8 +50,7 @@ struct AnimatedVideoEngine: Sendable {
             i += 1
             progress(Double(keyframes.count) / Double(shotCount) * 0.6)
         }
-        let url = try await KenBurnsRenderer.render(keyframes: keyframes, totalSeconds: req.seconds, size: outputSize, fps: fps,
-                                                    watermark: watermark) { progress(0.6 + $0 * 0.4) }
+        let url = try await KenBurnsRenderer.render(keyframes: keyframes, totalSeconds: req.seconds, size: outputSize, fps: fps) { progress(0.6 + $0 * 0.4) }
         return url
     }
 }
@@ -61,7 +60,7 @@ enum KenBurnsRenderer {
 
     /// Rend une vidéo MP4 (H.264) à partir d'images clés, avec mouvement de caméra et fondus enchaînés.
     static func render(keyframes: [CGImage], totalSeconds: Double, size: CGSize, fps: Int32,
-                       crossfade: Double = 0.8, watermark: Bool,
+                       crossfade: Double = 0.8,
                        progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         guard !keyframes.isEmpty else { throw DianaError.writerFailed("aucune image") }
         // Images agrandies une fois (Lanczos) pour que les zooms restent nets.
@@ -86,13 +85,11 @@ enum KenBurnsRenderer {
             kCVPixelBufferWidthKey as String: Int(size.width), kCVPixelBufferHeightKey as String: Int(size.height),
         ])
         writer.add(input)
-        writer.metadata = Provenance.metadata(kind: "vidéo animée", model: "images IA + mouvements de caméra")
         guard writer.startWriting() else { throw DianaError.writerFailed(writer.error?.localizedDescription ?? "démarrage") }
         writer.startSession(atSourceTime: .zero)
 
         let totalFrames = max(1, Int(totalSeconds * Double(fps)))
         let shotDuration = totalSeconds / Double(shots.count)
-        let mark = watermark ? Provenance.watermarkImage(for: size) : nil
 
         for f in 0..<totalFrames {
             try Task.checkCancellation()
@@ -108,7 +105,6 @@ enum KenBurnsRenderer {
                     kCIInputImageKey: frame, kCIInputTargetImageKey: next, kCIInputTimeKey: 1 - remaining / crossfade])
                 frame = mix?.outputImage ?? frame
             }
-            if let mark { frame = mark.composited(over: frame) }
 
             while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
             guard let pool = adaptor.pixelBufferPool else { throw DianaError.writerFailed("pool") }
@@ -162,7 +158,7 @@ struct ServerVideoEngine: Sendable {
     /// Wan 2.2 TI2V-5B : 121 frames à 24 fps ≈ 5 s par segment.
     let segmentSeconds = 5.0
 
-    func generate(_ req: VideoRequest, watermark: Bool, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+    func generate(_ req: VideoRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let count = max(1, Int((req.seconds / segmentSeconds).rounded(.up)))
         var conditioning = req.startImage
         var segments: [URL] = []
@@ -180,7 +176,7 @@ struct ServerVideoEngine: Sendable {
             // La dernière image d'un segment sert de départ au suivant (cohérence entre segments).
             if i + 1 < count { conditioning = try await lastFrame(of: seg) }
         }
-        let out = try await editor.concatenate(segments, watermark: watermark)
+        let out = try await editor.concatenate(segments)
         progress(1)
         return out
     }

@@ -12,7 +12,7 @@ final class MattingEngine: @unchecked Sendable {
 
     /// - quality: `.balanced` est un bon compromis vidéo ; `.accurate` est nettement plus lent.
     func composite(video: URL, background: Background, quality: VNGeneratePersonSegmentationRequest.QualityLevel = .balanced,
-                   watermark: Bool, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
+                   progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
         let output = WorkDir.newFile("mp4", prefix: "decor")
         let request = VNGeneratePersonSegmentationRequest()
         request.qualityLevel = quality
@@ -44,9 +44,7 @@ final class MattingEngine: @unchecked Sendable {
             let bg = scaledBackground ?? frame
             let blend = CIFilter.blendWithMask()
             blend.inputImage = frame; blend.backgroundImage = bg; blend.maskImage = softMask
-            var out = blend.outputImage ?? frame
-            if watermark { out = Provenance.applyWatermark(out) }
-            return out
+            return blend.outputImage ?? frame
         }
         return output
     }

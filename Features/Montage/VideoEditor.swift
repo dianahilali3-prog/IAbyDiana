@@ -10,7 +10,7 @@ struct Clip: Identifiable {
     var name: String { url.deletingPathExtension().lastPathComponent }
 }
 
-/// Montage 100 % AVFoundation : coupe, concaténation, voix off, export avec filigrane + métadonnées IA.
+/// Montage 100 % AVFoundation : coupe, concaténation, voix off, export MP4.
 final class VideoEditor: @unchecked Sendable {
 
     struct Composition {
@@ -89,32 +89,16 @@ final class VideoEditor: @unchecked Sendable {
         return Composition(composition: comp, videoComposition: vc, audioMix: mix)
     }
 
-    /// Export MP4 haute qualité. Filigrane visible optionnel ; métadonnées IA toujours présentes.
-    func export(_ c: Composition, watermark: Bool, kind: String = "montage", model: String = "—",
-                to output: URL = WorkDir.newFile("mp4")) async throws -> URL {
-        let metadata = Provenance.metadata(kind: kind, model: model)
-        if watermark {
-            // Filigrane appliqué image par image (même moteur que le face swap) plutôt qu'avec
-            // AVVideoCompositionCoreAnimationTool, peu fiable hors appareil (simulateur, tests).
-            let plain = WorkDir.temp("mp4")
-            defer { try? FileManager.default.removeItem(at: plain) }
-            try await Self.runExport(asset: c.composition, to: plain, videoComposition: c.videoComposition,
-                                     audioMix: c.audioMix, metadata: metadata)
-            try? FileManager.default.removeItem(at: output)
-            try await VideoFrameProcessor.process(input: plain, output: output, metadata: metadata) { frame, _ in
-                Provenance.applyWatermark(frame)
-            }
-        } else {
-            try await Self.runExport(asset: c.composition, to: output, videoComposition: c.videoComposition,
-                                     audioMix: c.audioMix, metadata: metadata)
-        }
-        await AuditLog.shared.record("export", ["file": output.lastPathComponent, "kind": kind, "watermark": "\(watermark)"])
+    /// Export MP4 haute qualité.
+    func export(_ c: Composition, to output: URL = WorkDir.newFile("mp4")) async throws -> URL {
+        try await Self.runExport(asset: c.composition, to: output, videoComposition: c.videoComposition, audioMix: c.audioMix)
+        await AuditLog.shared.record("export", ["file": output.lastPathComponent])
         return output
     }
 
     /// Raccourcis utilisés par les autres onglets.
-    func concatenate(_ urls: [URL], watermark: Bool) async throws -> URL {
-        try await export(build(clips: urls.map { Clip(url: $0) }), watermark: watermark, kind: "génération vidéo")
+    func concatenate(_ urls: [URL]) async throws -> URL {
+        try await export(build(clips: urls.map { Clip(url: $0) }))
     }
 
     /// Remplace la piste audio d'une vidéo (voix transformée).
@@ -134,30 +118,20 @@ final class VideoEditor: @unchecked Sendable {
             try ta.insertTimeRange(CMTimeRange(start: .zero, duration: ad), of: srcA, at: .zero)
         }
         let out = WorkDir.newFile("mp4", prefix: "voix")
-        try await Self.runExport(asset: comp, to: out, videoComposition: nil, audioMix: nil,
-                                 metadata: Provenance.metadata(kind: "voix transformée", model: "TTS"))
+        try await Self.runExport(asset: comp, to: out, videoComposition: nil, audioMix: nil)
         return out
     }
 
-    /// Export MP4. Si l'export échoue avec toutes les métadonnées, on réessaie avec les seules clés
-    /// standard (« common ») : certaines clés QuickTime peuvent être refusées dans un conteneur MP4.
+    /// Export MP4.
     private static func runExport(asset: AVAsset, to output: URL, videoComposition: AVVideoComposition?,
-                                  audioMix: AVAudioMix?, metadata: [AVMetadataItem]) async throws {
-        func attempt(_ items: [AVMetadataItem]) async throws {
-            guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)
-            else { throw DianaError.writerFailed("export") }
-            session.videoComposition = videoComposition
-            session.audioMix = audioMix
-            session.metadata = items
-            session.shouldOptimizeForNetworkUse = true
-            try? FileManager.default.removeItem(at: output)
-            try await session.export(to: output, as: .mp4)
-        }
-        do {
-            try await attempt(metadata)
-        } catch {
-            try await attempt(metadata.filter { $0.keySpace == .common })
-        }
+                                  audioMix: AVAudioMix?) async throws {
+        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)
+        else { throw DianaError.writerFailed("export") }
+        session.videoComposition = videoComposition
+        session.audioMix = audioMix
+        session.shouldOptimizeForNetworkUse = true
+        try? FileManager.default.removeItem(at: output)
+        try await session.export(to: output, as: .mp4)
     }
 
     /// Extrait l'audio en M4A (pour Whisper).

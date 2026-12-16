@@ -6,7 +6,6 @@ struct SettingsView: View {
     @AppStorage("serverURL") private var serverURL = ""
     @AppStorage("serverToken") private var serverToken = ""
     @AppStorage("useServer") private var useServer = false
-    @AppStorage("visibleWatermark") private var visibleWatermark = true
     @State private var serverOK: Bool?
     @State private var auditCount = 0
 
@@ -31,10 +30,7 @@ struct SettingsView: View {
             } header: { Text("Serveur local (optionnel)") } footer: {
                 Text("Vidéo générative (Wan 2.2) et clonage vocal (Chatterbox) sur votre ordinateur, même Wi-Fi. L'app fonctionne sans.")
             }
-            Section("Transparence IA") {
-                Toggle("Filigrane visible sur les exports", isOn: $visibleWatermark)
-                Text("Les métadonnées « généré par IA » sont toujours écrites dans les fichiers, filigrane ou non.")
-                    .font(.caption).foregroundStyle(.secondary)
+            Section("Historique") {
                 Text("Journal d'audit local : \(auditCount) entrées").font(.caption)
             }
             Section("Licences") {

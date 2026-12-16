@@ -16,7 +16,6 @@ struct TransformPipeline: Sendable {
     let editor: VideoEditor
     let images: ImageGenerating
     let server: LocalServerClient?
-    let watermark: Bool
 
     func run(video: URL, options o: TransformOptions,
              progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
@@ -52,16 +51,15 @@ struct TransformPipeline: Sendable {
 
         var current = video
 
-        // 2. Visage (le filigrane n'est incrusté qu'à la dernière étape vidéo)
+        // 2. Visage
         if let face = o.referenceFace {
             let engine = FaceSwapFactory.make()
-            let markFace = watermark && !hasBackground
             do {
-                current = try await engine.swapVideo(input: current, sourceFace: face, watermark: markFace, progress: stage(done))
+                current = try await engine.swapVideo(input: current, sourceFace: face, progress: stage(done))
             } catch {
                 // Un modèle IA importé qui échoue ne bloque pas : on retombe sur le moteur géométrique.
                 guard !(engine is GeometricFaceSwap) else { throw error }
-                current = try await GeometricFaceSwap().swapVideo(input: current, sourceFace: face, watermark: markFace, progress: stage(done))
+                current = try await GeometricFaceSwap().swapVideo(input: current, sourceFace: face, progress: stage(done))
             }
             done += 1
         }
@@ -76,7 +74,7 @@ struct TransformPipeline: Sendable {
             }
             if let background {
                 current = try await MattingEngine().composite(video: current, background: .image(background),
-                                                              watermark: watermark, progress: stage(done))
+                                                              progress: stage(done))
             }
             done += 1
         }

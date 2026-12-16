@@ -45,20 +45,6 @@ final class Phase1_CoreTests: XCTestCase {
         XCTAssertNoThrow(try MemoryGuard.check(.export))
     }
 
-    func testProvenanceMetadataMentionsAI() {
-        let items = Provenance.metadata(kind: "test", model: "unit")
-        let text = items.compactMap { $0.value as? String }.joined(separator: " ")
-        XCTAssertTrue(text.contains("Généré par IA"))
-        XCTAssertTrue(text.contains("AI-generated"))
-    }
-
-    func testWatermarkIsDrawnInsideFrame() {
-        let size = CGSize(width: 1080, height: 1920)
-        let mark = Provenance.watermarkImage(for: size)
-        XCTAssertTrue(CGRect(origin: .zero, size: size).contains(mark.extent), "filigrane hors cadre : \(mark.extent)")
-        XCTAssertGreaterThan(mark.extent.width, 50)
-    }
-
     func testAuditLogRecordsEntries() async {
         let before = await AuditLog.shared.entries().count
         await AuditLog.shared.record("unit-test", ["k": "v"])
