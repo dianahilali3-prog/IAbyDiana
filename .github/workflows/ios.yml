@@ -56,8 +56,12 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || true
           grep -E "error:|failed \(" test.log | sort -u | head -50 | sed 's/^/::error::/'
-          grep -E "Executed|TEST (SUCCEEDED|FAILED)" test.log | tail -3
-          grep -q "TEST SUCCEEDED" test.log
+          grep -E "Executed|TEST (SUCCEEDED|FAILED)" test.log | tail -3 | sed 's/^/::notice::/'
+          if ! grep -q "TEST SUCCEEDED" test.log; then
+            grep -iE "crash|signal|fatal|exception|terminated|restarting|simulator" test.log | sort -u | head -15 | sed 's/^/::error::/'
+            tail -25 test.log | sed 's/^/::error::fin du journal: /'
+            exit 1
+          fi
 
       - name: Journaux
         if: always()
